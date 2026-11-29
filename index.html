@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水土保持费用与工程设计费计算工具</title>
+<style>
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+}
+html, body {
+height: 100%;
+}
+body {
+font-family: "Microsoft YaHei", "SimSun", sans-serif;
+background: #f0f2f5;
+color: #333;
+line-height: 1.6;
+overflow: hidden;
+}
+
+/* ===== 整体布局：侧边栏 + 主区（固定一屏，各自内部滚动） ===== */
+.app {
+display: flex;
+height: 100vh;
+overflow: hidden;
+}
+.sidebar {
+width: 210px;
+background: #1e5a9e;
+color: #fff;
+display: flex;
+flex-direction: column;
+flex-shrink: 0;
+transition: width 0.25s;
+position: sticky;
+top: 0;
+height: 100vh;
+align-self: flex-start;
+}
+.sidebar.collapsed {
+width: 58px;
+}
+.sidebar .side-header {
+padding: 16px 14px;
+font-size: 15px;
+font-weight: bold;
+border-bottom: 1px solid rgba(255,255,255,0.15);
+white-space: nowrap;
+overflow: hidden;
+display: flex;
+align-items: center;
+gap: 8px;
+flex-shrink: 0;
+}
+.sidebar .side-header .header-icon {
+font-size: 18px;
+flex-shrink: 0;
+}
+.sidebar.collapsed .side-header {
+justify-content: center;
+padding: 16px 0;
+}
+.sidebar.collapsed .side-header .header-text {
+display: none;
+}
+.side-nav {
+flex: 1;
+padding: 12px 10px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+overflow-y: auto;
+overflow-x: hidden;
+}
+.tab-btn {
+display: flex;
+align-items: center;
+gap: 10px;
+padding: 12px 14px;
+background: rgba(255,255,255,0.08);
+border: none;
+border-radius: 6px;
+color: #fff;
+font-size: 14px;
+cursor: pointer;
+transition: background 0.2s;
+white-space: nowrap;
+overflow: visible;
+text-align: left;
+position: relative;
+}
+/* 折叠态图标悬停提示 */
+.tab-tip {
+display: none;
+position: absolute;
+left: calc(100% + 12px);
+top: 50%;
+transform: translateY(-50%);
+background: rgba(0,0,0,0.85);
+color: #fff;
+font-size: 13px;
+padding: 6px 10px;
+border-radius: 4px;
+white-space: nowrap;
+z-index: 100;
+pointer-events: none;
+}
+.tab-tip::before {
+content: "";
+position: absolute;
+right: 100%;
+top: 50%;
+transform: translateY(-50%);
+border: 5px solid transparent;
+border-right-color: rgba(0,0,0,0.85);
+}
+.sidebar.collapsed .tab-btn:hover .tab-tip {
+display: block;
+}
+.tab-btn:hover {
+background: rgba(255,255,255,0.18);
+}
+.tab-btn.active {
+background: #fff;
+color: #1e5a9e;
+font-weight: bold;
+}
+.tab-btn .tab-icon {
+font-size: 18px;
+flex-shrink: 0;
+}
+.sidebar.collapsed .tab-btn {
+justify-content: center;
+padding: 12px 0;
+}
+.sidebar.collapsed .tab-label {
+display: none;
+}
+.side-footer {
+padding: 12px 10px;
+border-top: 1px solid rgba(255,255,255,0.15);
+flex-shrink: 0;
+}
+.collapse-btn {
+width: 100%;
+padding: 10px;
+background: rgba(255,255,255,0.12);
+border: none;
+border-radius: 6px;
+color: #fff;
+font-size: 14px;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 6px;
+position: relative;
+white-space: nowrap;
+}
+.collapse-btn:hover {
+background: rgba(255,255,255,0.22);
+}
+.sidebar.collapsed .collapse-btn {
+font-size: 16px;
+padding: 10px 0;
+}
+.sidebar.collapsed .collapse-btn .btn-text {
+display: none;
+}
+/* 折叠态底部按钮悬停提示 */
+.footer-tip {
+display: none;
+position: absolute;
+left: calc(100% + 12px);
+top: 50%;
+transform: translateY(-50%);
+background: rgba(0,0,0,0.85);
+color: #fff;
+font-size: 13px;
+padding: 6px 10px;
+border-radius: 4px;
+white-space: nowrap;
+z-index: 100;
+pointer-events: none;
+}
+.footer-tip::before {
+content: "";
+position: absolute;
+right: 100%;
+top: 50%;
+transform: translateY(-50%);
+border: 5px solid transparent;
+border-right-color: rgba(0,0,0,0.85);
+}
+.sidebar.collapsed .collapse-btn:hover .footer-tip {
+display: block;
+}
+
+.main {
+flex: 1;
+padding: 20px;
+min-width: 0;
+height: 100vh;
+overflow-y: auto;
+overflow-x: hidden;
+}
+.container {
+max-width: 1200px;
+margin: 0 auto;
+}
+h1 {
+text-align: center;
+color: #1e5a9e;
+margin-bottom: 5px;
+font-size: 24px;
+}
+.subtitle {
+text-align: center;
+color: #666;
+margin-bottom: 20px;
+font-size: 13px;
+}
+
+/* ===== 项目管理栏 ===== */
+.project-bar {
+background: #fff;
+padding: 15px 20px;
+border-radius: 8px;
+margin-bottom: 15px;
+box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+display: flex;
+align-items: center;
+gap: 15px;
+flex-wrap: wrap;
+}
+.project-bar label {
+font-weight: bold;
+color: #1e5a9e;
+}
+.project-bar select, .project-bar input {
+padding: 6px 10px;
+border: 1px solid #d9d9d9;
+border-radius: 4px;
+font-size: 14px;
+}
+.project-bar button {
+padding: 6px 14px;
+border: none;
+border-radius: 4px;
+cursor: pointer;
+font-size: 13px;
+transition: background 0.2s;
+}
+.btn-save { background: #1e5a9e; color: #fff; }
+.btn-save:hover { background: #174680; }
+.btn-new { background: #52c41a; color: #fff; }
+.btn-new:hover { background: #3fae0c; }
+.btn-delete { background: #ff4d4f; color: #fff; }
+.btn-delete:hover { background: #d9363e; }
+.btn-rename { background: #faad14; color: #fff; }
+.btn-rename:hover { background: #d48806; }
+
+.main-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 15px;
+margin-bottom: 15px;
+}
+.card {
+background: #fff;
+border-radius: 8px;
+box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+padding: 18px;
+}
+.card h2 {
+color: #1e5a9e;
+font-size: 16px;
+margin-bottom: 15px;
+padding-bottom: 8px;
+border-bottom: 2px solid #e6f0fa;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 8px;
+}
+.unit-select {
+font-size: 13px;
+font-weight: normal;
+}
+.unit-select select {
+padding: 4px 8px;
+border: 1px solid #d9d9d9;
+border-radius: 4px;
+margin-left: 5px;
+}
+
+/* 明细行 */
+.item-row {
+display: grid;
+grid-template-columns: 1fr 140px 80px 40px;
+gap: 8px;
+margin-bottom: 8px;
+align-items: center;
+}
+.item-row input {
+padding: 6px 8px;
+border: 1px solid #d9d9d9;
+border-radius: 4px;
+font-size: 13px;
+width: 100%;
+}
+.item-row select {
+padding: 6px;
+border: 1px solid #d9d9d9;
+border-radius: 4px;
+font-size: 13px;
+}
+.item-row .btn-remove {
+background: #ff4d4f;
+color: #fff;
+border: none;
+border-radius: 4px;
+cursor: pointer;
+padding: 6px 0;
+font-size: 12px;
+}
+.btn-add-item {
+width: 100%;
+padding: 8px;
+background: #f0f5ff;
+border: 1px dashed #1e5a9e;
+color: #1e5a9e;
+border-radius: 4px;
+cursor: pointer;
+margin-top: 8px;
+font-size: 13px;
+}
+.btn-add-item:hover { background: #e6f0fa; }
+.total-row {
+margin-top: 12px;
+padding-top: 12px;
+border-top: 2px solid #1e5a9e;
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-weight: bold;
+font-size: 15px;
+}
+.total-row .amount {
+color: #1e5a9e;
+font-size: 18px;
+}
+
+/* 费用类型选择 */
+.fee-types {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 10px;
+margin-bottom: 15px;
+}
+.fee-type-item {
+display: flex;
+align-items: center;
+gap: 6px;
+padding: 8px;
+background: #f9f9f9;
+border-radius: 4px;
+cursor: pointer;
+transition: background 0.2s;
+}
+.fee-type-item:hover { background: #f0f5ff; }
+.fee-type-item input { cursor: pointer; }
+.terrain-select {
+margin-bottom: 15px;
+padding: 10px;
+background: #f9f9f9;
+border-radius: 4px;
+}
+.terrain-select label {
+margin-right: 15px;
+font-size: 13px;
+}
+
+/* 系数输入区（设计费） */
+.coef-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 10px;
+margin-bottom: 15px;
+}
+.coef-item {
+background: #f9f9f9;
+border-radius: 4px;
+padding: 10px;
+}
+.coef-item label {
+display: block;
+font-size: 12px;
+color: #666;
+margin-bottom: 6px;
+}
+.coef-item input {
+width: 100%;
+padding: 6px 8px;
+border: 1px solid #d9d9d9;
+border-radius: 4px;
+font-size: 14px;
+}
+.coef-item select {
+width: 100%;
+padding: 6px 8px;
+border: 1px solid #d9d9d9;
+border-radius: 4px;
+font-size: 13px;
+background: #fff;
+}
+.coef-item .custom-input {
+display: none;
+margin-top: 6px;
+}
+.coef-item .custom-input.show {
+display: block;
+}
+.discount-row {
+margin-bottom: 15px;
+padding: 10px;
+background: #f9f9f9;
+border-radius: 4px;
+display: flex;
+align-items: center;
+gap: 10px;
+flex-wrap: wrap;
+font-size: 13px;
+}
+.discount-row input {
+width: 90px;
+padding: 6px 8px;
+border: 1px solid #d9d9d9;
+border-radius: 4px;
+font-size: 14px;
+}
+
+/* 计算结果 */
+.result-item {
+display: flex;
+justify-content: space-between;
+padding: 10px 12px;
+margin-bottom: 6px;
+background: #f9f9f9;
+border-radius: 4px;
+border-left: 4px solid #1e5a9e;
+}
+.result-item .fee-name { font-weight: 500; }
+.result-item .fee-value { font-weight: bold; color: #1e5a9e; }
+.result-total {
+margin-top: 12px;
+padding-top: 12px;
+border-top: 2px solid #1e5a9e;
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 16px;
+font-weight: bold;
+}
+.result-total .total-value { color: #d9363e; font-size: 20px; }
+
+.calc-note {
+font-size: 12px;
+color: #888;
+margin-top: 10px;
+line-height: 1.5;
+}
+.calc-note h4 { color: #666; margin-bottom: 5px; }
+.footer-note {
+text-align: center;
+color: #999;
+font-size: 12px;
+margin-top: 20px;
+padding-top: 15px;
+border-top: 1px solid #e8e8e8;
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+@media (max-width: 900px) {
+.main-grid { grid-template-columns: 1fr; }
+.coef-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ===== 左侧 Tab 侧边栏 ===== -->
+<aside class="sidebar" id="sidebar">
+<div class="side-header">
+<span class="header-icon">🧮</span><span class="header-text">费用计算工具</span>
+</div>
+<nav class="side-nav">
+<button class="tab-btn active" data-panel="water" onclick="switchTab('water')">
+<span class="tab-icon">🌿</span><span class="tab-label">水土保持费用</span>
+<span class="tab-tip">水土保持费用计算</span>
+</button>
+<button class="tab-btn" data-panel="design" onclick="switchTab('design')">
+<span class="tab-icon">📐</span><span class="tab-label">工程设计费</span>
+<span class="tab-tip">工程设计费计算</span>
+</button>
+</nav>
+<div class="side-footer">
+<button class="collapse-btn" id="collapseBtn" onclick="toggleSidebar()" title="收起/展开侧边栏">
+<span id="collapseIcon">◀</span><span class="btn-text">收起</span>
+<span class="footer-tip" id="collapseTip">收起侧边栏</span>
+</button>
+</div>
+</aside>
+
+<!-- ===== 主内容区 ===== -->
+<main class="main">
+
+<!-- ========== 模块一：水土保持费用计算 ========== -->
+<div class="panel active" id="panel-water">
+<div class="container">
+<h1>水土保持费用计算工具</h1>
+<div class="subtitle">依据：水利部水土保持司 水保监〔2005〕22号《关于开发建设项目水土保持咨询服务费用计列的指导意见》</div>
+
+<!-- 项目管理栏 -->
+<div class="project-bar">
+<label>项目：</label>
+<select id="projectSelect" onchange="loadProject(this.value)">
+<option value="">-- 请选择项目 --</option>
+</select>
+<button class="btn-new" onclick="newProject()">新建项目</button>
+<button class="btn-rename" onclick="renameProject()">重命名</button>
+<button class="btn-save" onclick="saveProject()">保存当前</button>
+<button class="btn-delete" onclick="deleteProject()">删除项目</button>
+</div>
+
+<div class="main-grid">
+<!-- 左侧：主体工程土建投资计算 -->
+<div class="card">
+<h2>
+<span>一、主体工程土建投资计算</span>
+<span class="unit-select">
+单位：
+<select id="investmentUnit" onchange="changeUnit()">
+<option value="yi">亿元</option>
+<option value="wan">万元</option>
+<option value="yuan">元</option>
+</select>
+</span>
+</h2>
+<div style="font-size:12px; color:#888; margin-bottom:10px;">
+说明：从工程总概算中逐项剥离非土建投资，或逐项累加土建投资，最终得到主体工程土建投资作为计费基数。
+</div>
+<div id="itemList"><!-- 动态生成明细行 --></div>
+<button class="btn-add-item" onclick="addItem()">+ 添加一行</button>
+<div class="total-row">
+<span>主体工程土建投资合计：</span>
+<span>
+<span class="amount" id="totalInvestment">0.00</span>
+<span style="font-size:12px; font-weight:normal; color:#666;" id="totalUnitLabel">亿元</span>
+</span>
+</div>
+</div>
+
+<!-- 右侧：费用计算 -->
+<div class="card">
+<h2>
+<span>二、水土保持相关费用计算</span>
+<span class="unit-select">
+结果单位：
+<select id="feeUnit" onchange="calculateAll()">
+<option value="wan">万元</option>
+<option value="yi">亿元</option>
+<option value="yuan">元</option>
+</select>
+</span>
+</h2>
+<div style="margin-bottom:10px; font-size:13px; color:#666;">
+选择需要计算的费用类型（可多选）：
+</div>
+<div class="fee-types">
+<label class="fee-type-item">
+<input type="checkbox" id="fee1" checked onchange="calculateAll()">
+<span>方案编制费</span>
+</label>
+<label class="fee-type-item">
+<input type="checkbox" id="fee2" onchange="calculateAll()">
+<span>监理费（备注）</span>
+</label>
+<label class="fee-type-item">
+<input type="checkbox" id="fee3" checked onchange="calculateAll()">
+<span>施工期监测费</span>
+</label>
+<label class="fee-type-item">
+<input type="checkbox" id="fee4" checked onchange="calculateAll()">
+<span>竣工验收技术评估费</span>
+</label>
+<label class="fee-type-item">
+<input type="checkbox" id="fee5" onchange="calculateAll()">
+<span>技术文件咨询服务费</span>
+</label>
+</div>
+<div class="terrain-select" id="terrainBox">
+<strong>地貌类型调整系数（监测费适用）：</strong><br>
+<label><input type="radio" name="terrain" value="1.2" onchange="calculateAll()"> 山区 1.2</label>
+<label><input type="radio" name="terrain" value="1.0" checked onchange="calculateAll()"> 丘陵及风沙区 1.0</label>
+<label><input type="radio" name="terrain" value="0.8" onchange="calculateAll()"> 平原区 0.8</label>
+</div>
+<div style="margin-top:15px;">
+<h3 style="font-size:14px; color:#1e5a9e; margin-bottom:10px;">计算结果</h3>
+<div id="resultList"><!-- 动态生成结果 --></div>
+<div class="result-total">
+<span>选中费用合计：</span>
+<span>
+<span class="total-value" id="totalFee">0.00</span>
+<span style="font-size:12px; font-weight:normal; color:#666;" id="feeUnitLabel">万元</span>
+</span>
+</div>
+</div>
+<div class="calc-note">
+<h4>计算说明：</h4>
+1. 采用线性内插法计算，投资超出表格范围时按端点值计取。<br>
+2. 监理费依据文件规定"参考主体工程现有标准执行"，本工具未内置标准。<br>
+3. 监测费 = 基价 × 地貌类型调整系数。<br>
+4. 计费基数均为"主体工程土建投资"，非工程总投资。
+</div>
+</div>
+</div>
+
+<div class="footer-note">
+本工具数据保存在浏览器本地存储中，清除浏览器数据会导致数据丢失，请定期备份重要数据。
+</div>
+</div>
+</div>
+
+<!-- ========== 模块二：工程设计费计算 ========== -->
+<div class="panel" id="panel-design">
+<div class="container">
+<h1>工程设计费计算工具</h1>
+<div class="subtitle">依据：国家计委、建设部《工程勘察设计收费管理规定》（计价格〔2002〕10号）及《工程勘察设计收费标准》（2002年修订本）</div>
+
+<!-- 项目管理栏 -->
+<div class="project-bar">
+<label>项目：</label>
+<select id="d-projectSelect" onchange="dLoadProject(this.value)">
+<option value="">-- 请选择项目 --</option>
+</select>
+<button class="btn-new" onclick="dNewProject()">新建项目</button>
+<button class="btn-rename" onclick="dRenameProject()">重命名</button>
+<button class="btn-save" onclick="dSaveProject()">保存当前</button>
+<button class="btn-delete" onclick="dDeleteProject()">删除项目</button>
+</div>
+
+<div class="main-grid">
+<!-- 左侧：计费额计算 -->
+<div class="card">
+<h2>
+<span>一、工程设计收费计费额计算</span>
+<span class="unit-select">
+单位：
+<select id="d-investUnit" onchange="dChangeUnit()">
+<option value="wan">万元</option>
+<option value="yi">亿元</option>
+<option value="yuan">元</option>
+</select>
+</span>
+</h2>
+<div style="font-size:12px; color:#888; margin-bottom:10px;">
+说明：计费额为经批准的初步设计概算中的建筑安装工程费、设备与工器具购置费和联合试运转费之和；工程中有利用原有设备的，以签订设计合同时同类设备当期价格计入。
+</div>
+<div id="d-itemList"><!-- 动态生成明细行 --></div>
+<button class="btn-add-item" onclick="dAddItem()">+ 添加一行</button>
+<div class="total-row">
+<span>计费额合计：</span>
+<span>
+<span class="amount" id="d-totalInvestment">0.00</span>
+<span style="font-size:12px; font-weight:normal; color:#666;" id="d-totalUnitLabel">万元</span>
+</span>
+</div>
+</div>
+
+<!-- 右侧：设计费计算 -->
+<div class="card">
+<h2>
+<span>二、工程设计收费计算</span>
+<span class="unit-select">
+结果单位：
+<select id="d-feeUnit" onchange="dCalculateAll()">
+<option value="wan">万元</option>
+<option value="yi">亿元</option>
+<option value="yuan">元</option>
+</select>
+</span>
+</h2>
+
+<div class="coef-grid">
+<div class="coef-item">
+<label>专业调整系数（按工程类型）</label>
+<select id="d-kProf" onchange="dToggleCustom(this, 'd-kProfCustom'); dCalculateAll()">
+<option value="1.0" selected>建筑、市政、电信工程（1.0）</option>
+<option value="1.1">人防、园林绿化、广电工艺工程（1.1）</option>
+<option value="0.9">公路、城市道路工程（0.9）</option>
+<option value="0.8">机场场道工程（0.8）</option>
+<option value="1.1">水运、地铁、桥梁、隧道工程（1.1）</option>
+<option value="1.0">机场空管助航灯光、轻轨工程（1.0）</option>
+<option value="1.3">索道工程（1.3）</option>
+<option value="0.8">风力发电、其他水利工程（0.8）</option>
+<option value="1.0">火电工程（1.0）</option>
+<option value="1.2">水电、水库、送变电工程（1.2）</option>
+<option value="1.2">石油、化工、石化、化纤、医药工程（1.2）</option>
+<option value="0.9">农业工程（0.9）</option>
+<option value="0.8">林业工程（0.8）</option>
+<option value="1.0">各类冷加工工程（1.0）</option>
+<option value="1.1">船舶水工工程（1.1）</option>
+<option value="1.2">冶炼、热加工、压力加工工程（1.2）</option>
+<option value="1.3">核加工工程（1.3）</option>
+<option value="1.1">黑色、黄金、非金属矿采选工程（1.1）</option>
+<option value="1.2">采煤、有色、铀矿采选工程（1.2）</option>
+<option value="1.3">选煤及其他煤炭工程（1.3）</option>
+<option value="1.6">核化工、核能工程（1.6）</option>
+<option value="custom">其他（手动输入）</option>
+</select>
+<input type="number" step="any" class="custom-input" id="d-kProfCustom" placeholder="输入专业调整系数" oninput="dCalculateAll()">
+</div>
+<div class="coef-item">
+<label>复杂程度调整系数</label>
+<select id="d-kComplex" onchange="dCalculateAll()">
+<option value="0.85">Ⅰ级 · 简单（0.85）</option>
+<option value="1.0" selected>Ⅱ级 · 一般（1.0）</option>
+<option value="1.15">Ⅲ级 · 复杂（1.15）</option>
+</select>
+</div>
+<div class="coef-item">
+<label>附加调整系数</label>
+<select id="d-kAdd" onchange="dToggleCustom(this, 'd-kAddCustom'); dCalculateAll()">
+<option value="1.0" selected>新建工程（1.0）</option>
+<option value="1.1">改扩建工程（1.1）</option>
+<option value="1.2">技术改造项目（1.2）</option>
+<option value="1.3">特殊环境项目（1.3）</option>
+<option value="custom">其他（手动输入）</option>
+</select>
+<input type="number" step="any" class="custom-input" id="d-kAddCustom" placeholder="输入附加调整系数" oninput="dCalculateAll()">
+</div>
+</div>
+
+<div class="fee-types">
+<label class="fee-type-item">
+<input type="checkbox" id="d-feeBudget" onchange="dCalculateAll()">
+<span>施工图预算编制费（基本设计费 10%）</span>
+</label>
+<label class="fee-type-item">
+<input type="checkbox" id="d-feeAsBuilt" onchange="dCalculateAll()">
+<span>竣工图编制费（基本设计费 8%）</span>
+</label>
+</div>
+
+<div class="discount-row">
+<span>合同浮动幅度：</span>
+<input type="number" step="any" id="d-discount" value="0" oninput="dCalculateAll()">
+<span>%（正数为上浮，负数为下浮，如下浮 10% 填 -10）</span>
+</div>
+
+<div style="margin-top:15px;">
+<h3 style="font-size:14px; color:#1e5a9e; margin-bottom:10px;">计算结果</h3>
+<div id="d-resultList"><!-- 动态生成结果 --></div>
+<div class="result-total">
+<span>工程设计收费（合同价）：</span>
+<span>
+<span class="total-value" id="d-totalFee">0.00</span>
+<span style="font-size:12px; font-weight:normal; color:#666;" id="d-feeUnitLabel">万元</span>
+</span>
+</div>
+</div>
+
+<div class="calc-note">
+<h4>计算说明：</h4>
+1. 收费基价按《工程设计收费基价表》直线内插确定；计费额低于 200 万元按比例折算，高于 2000000 万元按计费额 ×1.6% 计取。<br>
+2. 基本设计收费 = 收费基价 × 专业调整系数 × 复杂程度调整系数 × 附加调整系数。<br>
+3. 其他设计收费 = 基本设计收费 ×（预算编制费 10% + 竣工图编制费 8%，按勾选计取）。<br>
+4. 收费基准价 = 基本设计收费 + 其他设计收费；合同价 = 基准价 ×（1 + 浮动幅度）。
+</div>
+</div>
+</div>
+
+<div class="footer-note">
+本工具数据保存在浏览器本地存储中，清除浏览器数据会导致数据丢失，请定期备份重要数据。
+</div>
+</div>
+</div>
+
+</main>
+</div>
+
+<script>
+/* =====================================================================
+ * 一、侧边栏 Tab 切换 与 折叠
+ * ===================================================================== */
+function switchTab(panelName) {
+document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+document.getElementById('panel-' + panelName).classList.add('active');
+document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+document.querySelector('.tab-btn[data-panel="' + panelName + '"]').classList.add('active');
+}
+
+function toggleSidebar() {
+const sidebar = document.getElementById('sidebar');
+const icon = document.getElementById('collapseIcon');
+const text = document.querySelector('#collapseBtn .btn-text');
+const tip = document.getElementById('collapseTip');
+sidebar.classList.toggle('collapsed');
+if (sidebar.classList.contains('collapsed')) {
+icon.textContent = '▶';
+text.textContent = '';
+tip.textContent = '展开侧边栏';
+} else {
+icon.textContent = '◀';
+text.textContent = '收起';
+tip.textContent = '收起侧边栏';
+}
+}
+
+/* =====================================================================
+ * 二、水土保持费用模块（原有逻辑，保持不变）
+ * ===================================================================== */
+// 表1：水土保持方案编制费
+const feeStandard1 = [
+{inv:0.5,fee:30},{inv:1.0,fee:52},{inv:2.0,fee:72},{inv:3.0,fee:82},{inv:4.0,fee:95},
+{inv:5.0,fee:104},{inv:6.0,fee:116},{inv:7.0,fee:119},{inv:8.0,fee:132},{inv:9.0,fee:156},
+{inv:10.0,fee:171},{inv:11.0,fee:185},{inv:12.0,fee:200},{inv:13.0,fee:220},{inv:14.0,fee:230},
+{inv:15.0,fee:245},{inv:16.0,fee:259},{inv:17.0,fee:270},{inv:18.0,fee:290},{inv:19.0,fee:320},
+{inv:20.0,fee:350}
+];
+// 表2：水土保持施工期监测费
+const feeStandard3 = [
+{inv:0.5,fee:30},{inv:1.0,fee:60},{inv:2.0,fee:90},{inv:3.0,fee:140},{inv:4.0,fee:180},
+{inv:5.0,fee:220},{inv:6.0,fee:275},{inv:7.0,fee:310},{inv:8.0,fee:350},{inv:9.0,fee:385},
+{inv:10.0,fee:420},{inv:11.0,fee:460},{inv:12.0,fee:490},{inv:13.0,fee:525},{inv:14.0,fee:560},
+{inv:15.0,fee:600},{inv:16.0,fee:640},{inv:17.0,fee:680},{inv:18.0,fee:710},{inv:19.0,fee:735},
+{inv:20.0,fee:760}
+];
+// 表3：竣工验收技术评估报告编制费
+const feeStandard4 = [
+{inv:0.5,fee:10},{inv:1.0,fee:18},{inv:2.0,fee:30},{inv:3.0,fee:36},{inv:4.0,fee:42},
+{inv:6.0,fee:54},{inv:7.0,fee:60},{inv:8.0,fee:66},{inv:9.0,fee:72},{inv:10.0,fee:78},
+{inv:11.0,fee:84},{inv:12.0,fee:107},{inv:13.0,fee:111},{inv:14.0,fee:116},{inv:16.0,fee:126},
+{inv:17.0,fee:130},{inv:18.0,fee:144},{inv:19.0,fee:150},{inv:20.0,fee:160}
+];
+// 表4：技术文件技术咨询服务费
+const feeStandard5 = [
+{inv:1.0,fee:1.5},{inv:2.0,fee:2.0},{inv:3.0,fee:2.5},{inv:4.0,fee:2.9},{inv:5.0,fee:3.2},
+{inv:6.0,fee:3.5},{inv:7.0,fee:3.8},{inv:8.0,fee:4.0},{inv:9.0,fee:4.8},{inv:10.0,fee:5.2},
+{inv:11.0,fee:5.6},{inv:12.0,fee:6.0},{inv:13.0,fee:6.5},{inv:14.0,fee:7.0},{inv:15.0,fee:7.5},
+{inv:16.0,fee:7.8},{inv:17.0,fee:8.3},{inv:18.0,fee:8.5},{inv:19.0,fee:9.0},{inv:20.0,fee:9.5}
+];
+
+function getInvestUnitFactor() {
+const unit = document.getElementById('investmentUnit').value;
+switch(unit) {
+case 'yi': return 1;
+case 'wan': return 0.0001;
+case 'yuan': return 0.00000001;
+default: return 1;
+}
+}
+function getFeeUnitFactor() {
+const unit = document.getElementById('feeUnit').value;
+switch(unit) {
+case 'wan': return 1;
+case 'yi': return 0.0001;
+case 'yuan': return 10000;
+default: return 1;
+}
+}
+function getInvestUnitName() {
+const unit = document.getElementById('investmentUnit').value;
+switch(unit) {
+case 'yi': return '亿元';
+case 'wan': return '万元';
+case 'yuan': return '元';
+default: return '亿元';
+}
+}
+function getFeeUnitName() {
+const unit = document.getElementById('feeUnit').value;
+switch(unit) {
+case 'wan': return '万元';
+case 'yi': return '亿元';
+case 'yuan': return '元';
+default: return '万元';
+}
+}
+function changeUnit() {
+document.getElementById('totalUnitLabel').textContent = getInvestUnitName();
+calculateAll();
+}
+
+function interpolate(investmentYi, standard) {
+if (investmentYi <= 0) return 0;
+const len = standard.length;
+if (investmentYi <= standard[0].inv) {
+return standard[0].fee * (investmentYi / standard[0].inv);
+}
+if (investmentYi >= standard[len - 1].inv) {
+return standard[len - 1].fee;
+}
+for (let i = 0; i < len - 1; i++) {
+const x0 = standard[i].inv, y0 = standard[i].fee;
+const x1 = standard[i+1].inv, y1 = standard[i+1].fee;
+if (investmentYi >= x0 && investmentYi <= x1) {
+return y0 + (y1 - y0) * (investmentYi - x0) / (x1 - x0);
+}
+}
+return 0;
+}
+
+function calculateAll() {
+const totalDisplay = parseFloat(document.getElementById('totalInvestment').innerText) || 0;
+const investmentYi = totalDisplay * getInvestUnitFactor();
+const terrain = parseFloat(document.querySelector('input[name="terrain"]:checked').value);
+const feeFactor = getFeeUnitFactor();
+const feeUnitName = getFeeUnitName();
+let resultHtml = '';
+let totalWan = 0;
+
+if (document.getElementById('fee1').checked) {
+const feeWan = interpolate(investmentYi, feeStandard1);
+const feeDisplay = feeWan * feeFactor;
+resultHtml += `<div class="result-item"><span class="fee-name">水土保持方案编制费</span><span class="fee-value">${feeDisplay.toFixed(2)}</span></div>`;
+totalWan += feeWan;
+}
+if (document.getElementById('fee2').checked) {
+resultHtml += `<div class="result-item" style="border-left-color:#999;"><span class="fee-name" style="color:#666;">水土保持监理费</span><span class="fee-value" style="color:#999; font-size:12px;">按主体工程监理标准计取</span></div>`;
+}
+if (document.getElementById('fee3').checked) {
+const baseFeeWan = interpolate(investmentYi, feeStandard3);
+const feeWan = baseFeeWan * terrain;
+const feeDisplay = feeWan * feeFactor;
+resultHtml += `<div class="result-item"><span class="fee-name">水土保持施工期监测费</span><span class="fee-value">${feeDisplay.toFixed(2)}</span></div>`;
+totalWan += feeWan;
+}
+if (document.getElementById('fee4').checked) {
+const feeWan = interpolate(investmentYi, feeStandard4);
+const feeDisplay = feeWan * feeFactor;
+resultHtml += `<div class="result-item"><span class="fee-name">竣工验收技术评估报告编制费</span><span class="fee-value">${feeDisplay.toFixed(2)}</span></div>`;
+totalWan += feeWan;
+}
+if (document.getElementById('fee5').checked) {
+const feeWan = interpolate(investmentYi, feeStandard5);
+const feeDisplay = feeWan * feeFactor;
+resultHtml += `<div class="result-item"><span class="fee-name">技术文件技术咨询服务费</span><span class="fee-value">${feeDisplay.toFixed(2)}</span></div>`;
+totalWan += feeWan;
+}
+
+document.getElementById('resultList').innerHTML = resultHtml;
+document.getElementById('totalFee').innerText = (totalWan * feeFactor).toFixed(2);
+document.getElementById('feeUnitLabel').textContent = feeUnitName;
+}
+
+function addItem(name = '', amount = 0, type = 'add') {
+const itemList = document.getElementById('itemList');
+const row = document.createElement('div');
+row.className = 'item-row';
+row.innerHTML = `
+<input type="text" placeholder="项目名称（如：建筑工程费）" value="${name}">
+<input type="number" step="any" placeholder="金额" value="${amount}" oninput="calcTotal()">
+<select onchange="calcTotal()">
+<option value="add" ${type === 'add' ? 'selected' : ''}>+ 加项</option>
+<option value="sub" ${type === 'sub' ? 'selected' : ''}>- 减项</option>
+</select>
+<button class="btn-remove" onclick="removeItem(this)">删除</button>`;
+itemList.appendChild(row);
+calcTotal();
+}
+function removeItem(btn) {
+btn.parentElement.remove();
+calcTotal();
+}
+function calcTotal() {
+const rows = document.querySelectorAll('#itemList .item-row');
+let total = 0;
+rows.forEach(row => {
+const amount = parseFloat(row.querySelector('input[type="number"]').value) || 0;
+const type = row.querySelector('select').value;
+total += type === 'add' ? amount : -amount;
+});
+const unit = document.getElementById('investmentUnit').value;
+let decimals = 2;
+if (unit === 'yuan') decimals = 0;
+if (unit === 'wan') decimals = 2;
+if (unit === 'yi') decimals = 4;
+document.getElementById('totalInvestment').innerText = total.toFixed(decimals);
+calculateAll();
+}
+
+// 水保本地存储
+const STORAGE_KEY = 'soil_conservation_fee_projects';
+function getAllProjects() {
+const data = localStorage.getItem(STORAGE_KEY);
+return data ? JSON.parse(data) : {};
+}
+function saveAllProjects(projects) {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+}
+function refreshProjectList(currentId = '') {
+const projects = getAllProjects();
+const select = document.getElementById('projectSelect');
+select.innerHTML = '<option value="">-- 请选择项目 --</option>';
+const sorted = Object.entries(projects).sort((a, b) => b[1].updateTime - a[1].updateTime);
+sorted.forEach(([id, project]) => {
+const option = document.createElement('option');
+option.value = id;
+option.textContent = project.name;
+if (id === currentId) option.selected = true;
+select.appendChild(option);
+});
+}
+function getCurrentData() {
+const items = [];
+document.querySelectorAll('#itemList .item-row').forEach(row => {
+items.push({
+name: row.querySelector('input[type="text"]').value,
+amount: parseFloat(row.querySelector('input[type="number"]').value) || 0,
+type: row.querySelector('select').value
+});
+});
+return {
+items: items,
+investmentUnit: document.getElementById('investmentUnit').value,
+feeUnit: document.getElementById('feeUnit').value,
+fee1: document.getElementById('fee1').checked,
+fee2: document.getElementById('fee2').checked,
+fee3: document.getElementById('fee3').checked,
+fee4: document.getElementById('fee4').checked,
+fee5: document.getElementById('fee5').checked,
+terrain: document.querySelector('input[name="terrain"]:checked').value
+};
+}
+function saveProject() {
+const select = document.getElementById('projectSelect');
+let projectId = select.value;
+const projects = getAllProjects();
+if (!projectId) {
+projectId = 'proj_' + Date.now();
+const name = prompt('请输入项目名称：', '新建项目');
+if (!name) return;
+projects[projectId] = { name: name, createTime: Date.now(), updateTime: Date.now(), data: getCurrentData() };
+} else {
+projects[projectId].updateTime = Date.now();
+projects[projectId].data = getCurrentData();
+}
+saveAllProjects(projects);
+refreshProjectList(projectId);
+alert('保存成功！');
+}
+function loadProject(projectId) {
+if (!projectId) return;
+const projects = getAllProjects();
+const project = projects[projectId];
+if (!project) return;
+const data = project.data;
+if (data.investmentUnit) {
+document.getElementById('investmentUnit').value = data.investmentUnit;
+document.getElementById('totalUnitLabel').textContent = getInvestUnitName();
+}
+if (data.feeUnit) document.getElementById('feeUnit').value = data.feeUnit;
+document.getElementById('itemList').innerHTML = '';
+if (data.items && data.items.length > 0) {
+data.items.forEach(item => addItem(item.name, item.amount, item.type));
+} else {
+addItem();
+}
+document.getElementById('fee1').checked = data.fee1 !== false;
+document.getElementById('fee2').checked = data.fee2 === true;
+document.getElementById('fee3').checked = data.fee3 !== false;
+document.getElementById('fee4').checked = data.fee4 !== false;
+document.getElementById('fee5').checked = data.fee5 === true;
+document.querySelector(`input[name="terrain"][value="${data.terrain || '1.0'}"]`).checked = true;
+calcTotal();
+}
+function newProject() {
+document.getElementById('itemList').innerHTML = '';
+addItem('建筑工程费', 0, 'add');
+addItem('安装工程费', 0, 'add');
+addItem('设备购置费', 0, 'sub');
+addItem('其他费用', 0, 'sub');
+document.getElementById('projectSelect').value = '';
+calcTotal();
+}
+function renameProject() {
+const projectId = document.getElementById('projectSelect').value;
+if (!projectId) { alert('请先选择一个项目'); return; }
+const projects = getAllProjects();
+const newName = prompt('请输入新的项目名称：', projects[projectId].name);
+if (!newName) return;
+projects[projectId].name = newName;
+projects[projectId].updateTime = Date.now();
+saveAllProjects(projects);
+refreshProjectList(projectId);
+}
+function deleteProject() {
+const projectId = document.getElementById('projectSelect').value;
+if (!projectId) { alert('请先选择一个项目'); return; }
+if (!confirm('确定要删除该项目吗？删除后无法恢复。')) return;
+const projects = getAllProjects();
+delete projects[projectId];
+saveAllProjects(projects);
+refreshProjectList();
+newProject();
+}
+
+/* =====================================================================
+ * 三、工程设计费模块（独立存储、独立计算）
+ * ===================================================================== */
+// 附表一：工程设计收费基价表（计费额：万元；收费基价：万元）
+const designStandard = [
+{inv:200,     fee:9.0},
+{inv:500,     fee:20.9},
+{inv:1000,    fee:38.8},
+{inv:3000,    fee:103.8},
+{inv:5000,    fee:163.9},
+{inv:8000,    fee:249.6},
+{inv:10000,   fee:304.8},
+{inv:20000,   fee:566.8},
+{inv:40000,   fee:1054.0},
+{inv:60000,   fee:1515.2},
+{inv:80000,   fee:1960.1},
+{inv:100000,  fee:2393.4},
+{inv:200000,  fee:4450.8},
+{inv:400000,  fee:8276.7},
+{inv:600000,  fee:11897.5},
+{inv:800000,  fee:15391.4},
+{inv:1000000, fee:18793.8},
+{inv:2000000, fee:34948.9}
+];
+
+// 计费额输入单位 -> 万元
+function dGetInvestUnitFactor() {
+const unit = document.getElementById('d-investUnit').value;
+switch(unit) {
+case 'wan': return 1;            // 万元 -> 万元
+case 'yi':  return 10000;        // 亿元 -> 万元
+case 'yuan': return 0.0001;      // 元 -> 万元
+default: return 1;
+}
+}
+// 结果（万元）-> 显示单位
+function dGetFeeUnitFactor() {
+const unit = document.getElementById('d-feeUnit').value;
+switch(unit) {
+case 'wan': return 1;
+case 'yi':  return 0.0001;
+case 'yuan': return 10000;
+default: return 1;
+}
+}
+function dGetInvestUnitName() {
+const unit = document.getElementById('d-investUnit').value;
+switch(unit) {
+case 'wan': return '万元';
+case 'yi':  return '亿元';
+case 'yuan': return '元';
+default: return '万元';
+}
+}
+function dGetFeeUnitName() {
+const unit = document.getElementById('d-feeUnit').value;
+switch(unit) {
+case 'wan': return '万元';
+case 'yi':  return '亿元';
+case 'yuan': return '元';
+default: return '万元';
+}
+}
+function dChangeUnit() {
+document.getElementById('d-totalUnitLabel').textContent = dGetInvestUnitName();
+dCalculateAll();
+}
+
+// 直线内插求收费基价（计费额单位：万元）
+function dInterpolate(chargeWan) {
+if (chargeWan <= 0) return 0;
+const len = designStandard.length;
+// 低于 200 万元：按 9.0/200 比例折算
+if (chargeWan <= designStandard[0].inv) {
+return designStandard[0].fee * (chargeWan / designStandard[0].inv);
+}
+// 高于 2000000 万元：计费额 × 1.6%
+if (chargeWan >= designStandard[len - 1].inv) {
+return chargeWan * 0.016;
+}
+for (let i = 0; i < len - 1; i++) {
+const x0 = designStandard[i].inv, y0 = designStandard[i].fee;
+const x1 = designStandard[i+1].inv, y1 = designStandard[i+1].fee;
+if (chargeWan >= x0 && chargeWan <= x1) {
+return y0 + (y1 - y0) * (chargeWan - x0) / (x1 - x0);
+}
+}
+return 0;
+}
+
+// 下拉选“其他（手动输入）”时显示自定义输入框
+function dToggleCustom(sel, inputId) {
+const input = document.getElementById(inputId);
+input.classList.toggle('show', sel.value === 'custom');
+}
+// 读取系数：自定义取输入框，否则取下拉值
+function dCoeffValue(selId, customId) {
+const sel = document.getElementById(selId);
+if (sel.value === 'custom') return parseFloat(document.getElementById(customId).value) || 1;
+return parseFloat(sel.value) || 1;
+}
+
+function dCalculateAll() {
+// 计费额（万元）
+const totalDisplay = parseFloat(document.getElementById('d-totalInvestment').innerText) || 0;
+const chargeWan = totalDisplay * dGetInvestUnitFactor();
+
+const kProf = dCoeffValue('d-kProf', 'd-kProfCustom');
+const kComplex = parseFloat(document.getElementById('d-kComplex').value) || 1;
+const kAdd = dCoeffValue('d-kAdd', 'd-kAddCustom');
+const discount = parseFloat(document.getElementById('d-discount').value) || 0;
+
+const feeBudget = document.getElementById('d-feeBudget').checked;
+const feeAsBuilt = document.getElementById('d-feeAsBuilt').checked;
+
+const feeFactor = dGetFeeUnitFactor();
+const feeUnitName = dGetFeeUnitName();
+
+// 基本设计收费（万元）
+const basePriceWan = dInterpolate(chargeWan);
+const basicFeeWan = basePriceWan * kProf * kComplex * kAdd;
+
+// 其他设计收费（万元）
+let otherRate = 0;
+if (feeBudget) otherRate += 0.10;
+if (feeAsBuilt) otherRate += 0.08;
+const otherFeeWan = basicFeeWan * otherRate;
+
+// 基准价、合同价（万元）
+const standardPriceWan = basicFeeWan + otherFeeWan;
+const contractFeeWan = standardPriceWan * (1 + discount / 100);
+
+const fmt = (v) => (v * feeFactor).toFixed(2);
+let resultHtml = '';
+resultHtml += `<div class="result-item"><span class="fee-name">工程设计收费基价</span><span class="fee-value">${fmt(basePriceWan)}</span></div>`;
+resultHtml += `<div class="result-item"><span class="fee-name">基本设计收费</span><span class="fee-value">${fmt(basicFeeWan)}</span></div>`;
+resultHtml += `<div class="result-item"><span class="fee-name">其他设计收费（预算/竣工图）</span><span class="fee-value">${fmt(otherFeeWan)}</span></div>`;
+resultHtml += `<div class="result-item"><span class="fee-name">工程设计收费基准价</span><span class="fee-value">${fmt(standardPriceWan)}</span></div>`;
+
+document.getElementById('d-resultList').innerHTML = resultHtml;
+document.getElementById('d-totalFee').innerText = fmt(contractFeeWan);
+document.getElementById('d-feeUnitLabel').textContent = feeUnitName;
+}
+
+// 计费额明细行
+function dAddItem(name = '', amount = 0, type = 'add') {
+const itemList = document.getElementById('d-itemList');
+const row = document.createElement('div');
+row.className = 'item-row';
+row.innerHTML = `
+<input type="text" placeholder="项目名称（如：建筑安装工程费）" value="${name}">
+<input type="number" step="any" placeholder="金额" value="${amount}" oninput="dCalcTotal()">
+<select onchange="dCalcTotal()">
+<option value="add" ${type === 'add' ? 'selected' : ''}>+ 加项</option>
+<option value="sub" ${type === 'sub' ? 'selected' : ''}>- 减项</option>
+</select>
+<button class="btn-remove" onclick="dRemoveItem(this)">删除</button>`;
+itemList.appendChild(row);
+dCalcTotal();
+}
+function dRemoveItem(btn) {
+btn.parentElement.remove();
+dCalcTotal();
+}
+function dCalcTotal() {
+const rows = document.querySelectorAll('#d-itemList .item-row');
+let total = 0;
+rows.forEach(row => {
+const amount = parseFloat(row.querySelector('input[type="number"]').value) || 0;
+const type = row.querySelector('select').value;
+total += type === 'add' ? amount : -amount;
+});
+const unit = document.getElementById('d-investUnit').value;
+let decimals = 2;
+if (unit === 'yuan') decimals = 0;
+if (unit === 'wan') decimals = 2;
+if (unit === 'yi') decimals = 4;
+document.getElementById('d-totalInvestment').innerText = total.toFixed(decimals);
+dCalculateAll();
+}
+
+// 设计费本地存储（独立于水保）
+const D_STORAGE_KEY = 'design_fee_projects';
+function dGetAllProjects() {
+const data = localStorage.getItem(D_STORAGE_KEY);
+return data ? JSON.parse(data) : {};
+}
+function dSaveAllProjects(projects) {
+localStorage.setItem(D_STORAGE_KEY, JSON.stringify(projects));
+}
+function dRefreshProjectList(currentId = '') {
+const projects = dGetAllProjects();
+const select = document.getElementById('d-projectSelect');
+select.innerHTML = '<option value="">-- 请选择项目 --</option>';
+const sorted = Object.entries(projects).sort((a, b) => b[1].updateTime - a[1].updateTime);
+sorted.forEach(([id, project]) => {
+const option = document.createElement('option');
+option.value = id;
+option.textContent = project.name;
+if (id === currentId) option.selected = true;
+select.appendChild(option);
+});
+}
+function dGetCurrentData() {
+const items = [];
+document.querySelectorAll('#d-itemList .item-row').forEach(row => {
+items.push({
+name: row.querySelector('input[type="text"]').value,
+amount: parseFloat(row.querySelector('input[type="number"]').value) || 0,
+type: row.querySelector('select').value
+});
+});
+return {
+items: items,
+investmentUnit: document.getElementById('d-investUnit').value,
+feeUnit: document.getElementById('d-feeUnit').value,
+kProf: document.getElementById('d-kProf').value,
+kProfCustom: document.getElementById('d-kProfCustom').value,
+kComplex: document.getElementById('d-kComplex').value,
+kAdd: document.getElementById('d-kAdd').value,
+kAddCustom: document.getElementById('d-kAddCustom').value,
+feeBudget: document.getElementById('d-feeBudget').checked,
+feeAsBuilt: document.getElementById('d-feeAsBuilt').checked,
+discount: document.getElementById('d-discount').value
+};
+}
+function dSaveProject() {
+const select = document.getElementById('d-projectSelect');
+let projectId = select.value;
+const projects = dGetAllProjects();
+if (!projectId) {
+projectId = 'dproj_' + Date.now();
+const name = prompt('请输入项目名称：', '新建设计费项目');
+if (!name) return;
+projects[projectId] = { name: name, createTime: Date.now(), updateTime: Date.now(), data: dGetCurrentData() };
+} else {
+projects[projectId].updateTime = Date.now();
+projects[projectId].data = dGetCurrentData();
+}
+dSaveAllProjects(projects);
+dRefreshProjectList(projectId);
+alert('保存成功！');
+}
+function dLoadProject(projectId) {
+if (!projectId) return;
+const projects = dGetAllProjects();
+const project = projects[projectId];
+if (!project) return;
+const data = project.data;
+if (data.investmentUnit) {
+document.getElementById('d-investUnit').value = data.investmentUnit;
+document.getElementById('d-totalUnitLabel').textContent = dGetInvestUnitName();
+}
+if (data.feeUnit) document.getElementById('d-feeUnit').value = data.feeUnit;
+document.getElementById('d-itemList').innerHTML = '';
+if (data.items && data.items.length > 0) {
+data.items.forEach(item => dAddItem(item.name, item.amount, item.type));
+} else {
+dAddItem();
+}
+dRestoreSelect('d-kProf', 'd-kProfCustom', data.kProf, data.kProfCustom);
+document.getElementById('d-kComplex').value = data.kComplex || '1.0';
+dRestoreSelect('d-kAdd', 'd-kAddCustom', data.kAdd, data.kAddCustom);
+document.getElementById('d-feeBudget').checked = data.feeBudget === true;
+document.getElementById('d-feeAsBuilt').checked = data.feeAsBuilt === true;
+document.getElementById('d-discount').value = data.discount || 0;
+dCalcTotal();
+}
+// 回填下拉；旧存档数值不在档位内时，回退为自定义输入
+function dRestoreSelect(selId, customId, savedVal, savedCustom) {
+const sel = document.getElementById(selId);
+const custom = document.getElementById(customId);
+const fallback = '1.0';
+sel.value = savedVal || fallback;
+if (sel.value !== (savedVal || fallback)) {
+sel.value = 'custom';
+custom.value = savedVal || savedCustom || '';
+} else {
+custom.value = savedCustom || '';
+}
+dToggleCustom(sel, customId);
+}
+function dNewProject() {
+document.getElementById('d-itemList').innerHTML = '';
+dAddItem('建筑安装工程费', 0, 'add');
+dAddItem('设备与工器具购置费', 0, 'add');
+dAddItem('联合试运转费', 0, 'add');
+document.getElementById('d-projectSelect').value = '';
+document.getElementById('d-kProf').value = '1.0';
+document.getElementById('d-kProfCustom').value = '';
+document.getElementById('d-kComplex').value = '1.0';
+document.getElementById('d-kAdd').value = '1.0';
+document.getElementById('d-kAddCustom').value = '';
+dToggleCustom(document.getElementById('d-kProf'), 'd-kProfCustom');
+dToggleCustom(document.getElementById('d-kAdd'), 'd-kAddCustom');
+document.getElementById('d-feeBudget').checked = false;
+document.getElementById('d-feeAsBuilt').checked = false;
+document.getElementById('d-discount').value = 0;
+dCalcTotal();
+}
+function dRenameProject() {
+const projectId = document.getElementById('d-projectSelect').value;
+if (!projectId) { alert('请先选择一个项目'); return; }
+const projects = dGetAllProjects();
+const newName = prompt('请输入新的项目名称：', projects[projectId].name);
+if (!newName) return;
+projects[projectId].name = newName;
+projects[projectId].updateTime = Date.now();
+dSaveAllProjects(projects);
+dRefreshProjectList(projectId);
+}
+function dDeleteProject() {
+const projectId = document.getElementById('d-projectSelect').value;
+if (!projectId) { alert('请先选择一个项目'); return; }
+if (!confirm('确定要删除该项目吗？删除后无法恢复。')) return;
+const projects = dGetAllProjects();
+delete projects[projectId];
+dSaveAllProjects(projects);
+dRefreshProjectList();
+dNewProject();
+}
+
+/* =====================================================================
+ * 四、页面初始化
+ * ===================================================================== */
+window.onload = function() {
+// 水保模块初始化
+refreshProjectList();
+const projects = getAllProjects();
+const sorted = Object.entries(projects).sort((a, b) => b[1].updateTime - a[1].updateTime);
+if (sorted.length > 0) {
+const latestId = sorted[0][0];
+document.getElementById('projectSelect').value = latestId;
+loadProject(latestId);
+} else {
+addItem('建筑工程费', 0, 'add');
+addItem('安装工程费', 0, 'add');
+addItem('设备购置费', 0, 'sub');
+addItem('工程建设其他费用', 0, 'sub');
+}
+
+// 设计费模块初始化
+dRefreshProjectList();
+const dProjects = dGetAllProjects();
+const dSorted = Object.entries(dProjects).sort((a, b) => b[1].updateTime - a[1].updateTime);
+if (dSorted.length > 0) {
+const dLatestId = dSorted[0][0];
+document.getElementById('d-projectSelect').value = dLatestId;
+dLoadProject(dLatestId);
+} else {
+dAddItem('建筑安装工程费', 0, 'add');
+dAddItem('设备与工器具购置费', 0, 'add');
+dAddItem('联合试运转费', 0, 'add');
+}
+};
+</script>
+</body>
+</html>
